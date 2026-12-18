@@ -17,6 +17,10 @@ if [ "$(git -C "$src" rev-parse --verify --quiet HEAD || true)" != "$revision" ]
     git -C "$src" checkout --quiet --detach "$revision"
 fi
 
+if [ -f "$prefix/lib/libkvazaar.a" ] && [ -f "$prefix/lib/pkgconfig/kvazaar.pc" ]; then
+    exit 0
+fi
+
 cmake -S "$src" -B "$prefix/cmake" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_INSTALL_LIBDIR=lib \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=OFF \
