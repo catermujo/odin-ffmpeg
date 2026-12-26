@@ -2,11 +2,13 @@
 
 The canonical entry points are:
 
-- `build.bat` / `build_static.bat` — Windows shared or static libraries.
-- `build.sh` / `build_static.sh` — macOS or Linux shared or static libraries.
+- `python3 build.py` — macOS, Linux, Windows, Android, iOS, and iOS Simulator libraries.
+  Supports `--target {host,android,ios,iossim}`, `--mode {all,shared,static}`, `--arch`, `--target-os`,
+  `--android-api`, `--ios-min-os`, `--jobs`, `--prepare-only`, `--verify-only`, and `--dry-run`.
 - `build_wasm.sh` — Emscripten static libraries in `*.wasm.a`; Web has no shared-library mode.
 
-Native builds use the source revision in `prepare_source.sh` and the patches in `patches/`.
+Native builds use the source revision pinned in `build.py` and the patches in `patches/`.
+Run `python3 build.py --prepare-only` to prepare and patch `FFmpeg/` without compiling.
 If the revision or patches change, the build prepares the source again before it compiles the libraries.
 The build preserves the previous source commit under `refs/ffmpeg/previous/` and stops if tracked edits prevent a refresh.
 
@@ -92,8 +94,8 @@ set "PKG_CONFIG_PATH=C:\Users\<you>\scoop\apps\vcpkg\current\installed\x64-windo
 set "FFMPEG_EXTRA_CFLAGS=-IC:/deps/AMF/amf/public/include -IC:/Users/<you>/scoop/apps/vcpkg/current/installed/x64-windows/include"
 pkg-config --modversion vpl
 pkg-config --modversion ffnvcodec
-python build_windows.py shared x64
-python build_windows.py static x64
+python build.py --mode shared --arch x64
+python build.py --mode static --arch x64
 ```
 
 From the catermujo root, `.\tool.bat vendor build ffmpeg` builds both shared and static variants.
@@ -132,8 +134,8 @@ The scripts can also use an existing FFmpeg checkout.
 ## Windows Vulkan compute encoding
 
 Windows shared/static builds explicitly enable Vulkan hardware contexts and `prores_ks_vulkan` while retaining
-the existing D3D12VA/NVENC/AMF/oneVPL configuration. Both batch entry points delegate to `build_windows.py`, which
-locates and initializes Visual Studio even when launched through the monorepo vendor workflow.
+the existing D3D12VA/NVENC/AMF/oneVPL configuration. `build.py` locates and initializes Visual Studio even when
+launched through the monorepo vendor workflow, then invokes `build_windows.sh`.
 
 The build requires Vulkan headers >= 1.3.277 and a supported GLSL-to-SPIR-V compiler. It uses `VULKAN_SDK/Include`
 or the sibling Slang checkout's Vulkan-Headers, and locates `glslc`, `glslang`, or `glslangValidator` on PATH.
@@ -171,8 +173,7 @@ The build removes only generated shader caches from FFmpeg library directories, 
 encoding, byte length, terminator, and source bytes before installing libraries, and records their hashes in the
 build manifest. Run `python validate_shader_payloads.py verify FFmpeg` to repeat the payload/configuration check.
 
-The native shared and static build scripts use `apply_patches.sh` before configuration.
-This applies the common patch stack on Linux, macOS, and Windows.
+`build.py` applies the common patch stack in `patches/` on Linux, macOS, and Windows before configuration.
 Repeated builds skip patches already present in the source.
 
 The ProRes shader patch adds the missing shared-memory barrier before the first Vulkan DCT pass.
@@ -204,8 +205,8 @@ The helper reads codec metadata without a hardware context or an initialized enc
 ```sh
 export FFMPEG_GLSLC=/path/to/glslang
 export FFMPEG_WINDOWS_PYTHON=/path/to/windows-python/python.exe
-python3 build_windows.py shared x64
-python3 build_windows.py static x64
+python3 build.py --target-os windows --mode shared --arch x64
+python3 build.py --target-os windows --mode static --arch x64
 ```
 
 The build stops before compilation if configuration disables a required feature.

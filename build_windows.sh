@@ -49,7 +49,13 @@ esac
 
 BASE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$BASE/FFmpeg"
-sh "$BASE/prepare_source.sh"
+if [ "${FFMPEG_SOURCE_PREPARED:-0}" != "1" ]; then
+    if command -v python3 >/dev/null 2>&1; then
+        python3 "$BASE/build.py" --prepare-only
+    else
+        python "$BASE/build.py" --prepare-only
+    fi
+fi
 
 require_command() {
     local name="$1"
@@ -143,7 +149,7 @@ if ! ./configure \
     --disable-shader-compression \
     --enable-vulkan \
     --enable-encoder=prores_ks_vulkan \
-    --glslc="${FFMPEG_GLSLC:?set FFMPEG_GLSLC or use build_windows.py}" \
+    --glslc="${FFMPEG_GLSLC:?set FFMPEG_GLSLC or use build.py}" \
     --extra-cflags="$FFMPEG_EXTRA_CFLAGS" \
     --extra-ldflags="$FFMPEG_EXTRA_LDFLAGS"; then
     echo "FFmpeg configure failed. AMF needs version 1.5.2 or newer in FFMPEG_EXTRA_CFLAGS." >&2
